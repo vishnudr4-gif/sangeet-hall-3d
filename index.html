@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sangeet hall 3D model</title>
+<meta name="claude:search" content="Interactive 3D walkthrough of a 144 by 64 ft event hall set up for a celestial starry-night Sangeet: centre stage, bride and groom platform, DJ, bar, food counters, round tables, VIP sofas, entrance arches and ceiling atrium. Orbit, zoom and jump between camera views; toggle layers such as roof, labels and lights. Also known as a wedding decor layout or event floor plan model.">
+<style>
+:root{color-scheme:dark;--bg:#07081a;--ink:#ece9ff;--mute:#a9a4d6;--acc:#8f85d8;--line:#2a2e66;--card:rgba(14,16,44,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.card{background:var(--card);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+#title{position:fixed;left:12px;top:12px;padding:12px 16px;max-width:calc(100% - 24px)}
+#title h1{margin:0;font:italic 600 32px/1.05 "Cormorant Garamond",Georgia,serif;color:#fff}
+#title p{margin:4px 0 0;color:var(--mute);font-size:13px}
+#bar{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.row{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:6px;scrollbar-width:thin}
+button,label.chip{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#14174a;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover,label.chip:hover{background:#1f2470}
+button:focus-visible,label.chip:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#0a0b24;border-color:var(--acc)}
+label.chip input{accent-color:#8f85d8;width:18px;height:18px}
+#mood{width:120px;accent-color:#8f85d8}
+#info{position:fixed;right:12px;top:12px;width:min(300px,calc(100% - 24px));max-height:55vh;overflow:auto;padding:0}
+#info summary{padding:12px 16px;font-weight:700;cursor:pointer;min-height:44px}
+#info ul{list-style:none;margin:0;padding:0 8px 10px}
+#info li button{width:100%;justify-content:space-between;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:40px;font-weight:500;text-align:left}
+#info li small{color:var(--mute)}
+#tip{position:fixed;left:50%;transform:translateX(-50%);top:12px;color:var(--mute);font-size:12px;pointer-events:none;display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);font:italic 600 28px "Cormorant Garamond",serif;z-index:5}
+@media(max-width:700px){#title h1{font-size:26px}#info{top:auto;bottom:150px;right:12px;max-height:35vh}}
+@media(min-width:900px){#tip{display:block}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="load">Setting up the hall…</div>
+<canvas id="c"></canvas>
+<div id="title" class="card"><h1>Sangeet · Hyone half hall</h1><p>144 × 64 ft · 9,216 sq ft floor · 150 seats · Celestial / starry night</p></div>
+<div id="tip">Drag to orbit · scroll to zoom · right-drag to pan</div>
+<details id="info" class="card" open><summary>Decor elements (tap to fly there)</summary><ul id="list"></ul></details>
+<div id="bar">
+<div class="row card" id="views"></div>
+<div class="row card" id="tog"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const T=THREE,W=144,D=64,H=26,HX=72,HZ=32;
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const cv=document.getElementById('c');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new T.Scene();S.background=new T.Color(0x05061a);
+const cam=new T.PerspectiveCamera(50,1,.5,900);
+const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=Math.PI/2-.01;ctl.minDistance=3;ctl.maxDistance=330;
+const M=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.1},o));
+const B=(c,o={})=>new T.MeshBasicMaterial(Object.assign({color:c},o));
+const box=(w,h,d,m,x,y,z,p)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||S).add(o);return o};
+const cyl=(rt,rb,h,m,x,y,z,p,seg=24)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);(p||S).add(o);return o};
+const sph=(r,m,x,y,z,p,s=12)=>{const o=new T.Mesh(new T.SphereGeometry(r,s,s),m);o.position.set(x,y,z);(p||S).add(o);return o};
+const grp=(x,y,z,ry=0)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;S.add(g);return g};
+const layers={roof:[],labels:[],lights:[],floral:[],seating:[],beams:[]};
+const reg=(k,o)=>{layers[k].push(o);return o};
+const canvasTex=(w,h,fn,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+const PAL=[0x5f4b8b,0x8f85d8,0x313b64,0x8e6385,0x553862,0x3a5fd0,0x9db8ff,0xf2f0ff,0xffffff,0xb48ad8];
+
+// ---------- lights ----------
+const hemi=new T.HemisphereLight(0x8f85d8,0x1a1330,.55);S.add(hemi);
+const amb=new T.AmbientLight(0x3a3f8a,.45);S.add(amb);
+const pl=(c,i,x,y,z,d=70)=>{const l=new T.PointLight(c,i,d,1.6);l.position.set(x,y,z);S.add(l);return l};
+const pls=[pl(0x7a5cff,1.6,-30,12,-6,60),pl(0xffc27a,1.1,-24,6,22,40),pl(0x4a6bff,1.2,-32,9,-26,40),pl(0x6a7bff,1.0,40,14,-10,80),pl(0x6a7bff,.8,45,14,18,80),pl(0xffd9a0,.8,85,8,18,50),pl(0x9a7bff,.7,-60,10,-6,50)];
+
+// ---------- ground / floor ----------
+const ground=new T.Mesh(new T.PlaneGeometry(520,420),M(0x10122b,{roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.set(40,-.1,10);S.add(ground);
+const floorTex=canvasTex(256,256,(g,w,h)=>{const c=['#c98a52','#b87440','#d49a63','#a9693a'];for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=c[(i+j)%2];g.fillRect(i*128,j*128,128,128);for(let k=0;k<60;k++){g.fillStyle=`rgba(${rnd()>.5?'255,230,190':'80,40,10'},.06)`;g.fillRect(i*128+rnd()*128,j*128+rnd()*128,2+rnd()*30,1)}}},[W/8,D/8]);
+const floor=new T.Mesh(new T.PlaneGeometry(W,D),M(0xffffff,{map:floorTex,roughness:.35,metalness:.05}));floor.rotation.x=-Math.PI/2;S.add(floor);
+
+// ---------- walls ----------
+const wallM=M(0x6b4f35,{side:T.FrontSide,roughness:.9});const bandM=M(0x1a1612,{roughness:1});
+function wall(ax,az,bx,bz,nx,nz,ops){const L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L,th=Math.atan2(nx,nz);
+ const piece=(s0,s1,y0,y1,m)=>{if(s1-s0<.01)return;const w=s1-s0,h=y1-y0,p=new T.Mesh(new T.PlaneGeometry(w,h),m||wallM);p.position.set(ax+dx*(s0+w/2),y0+h/2,az+dz*(s0+w/2));p.rotation.y=th;S.add(p)};
+ let s=0;ops.sort((a,b)=>a.c-b.c).forEach(o=>{piece(s,o.c-o.w/2,0,H-7);piece(o.c-o.w/2,o.c+o.w/2,o.h,H-7);s=o.c+o.w/2});piece(s,L,0,H-7);
+ piece(0,L,H-7,H,bandM);
+ for(let t=6;t<L-3;t+=12){if(ops.some(o=>Math.abs(t-o.c)<o.w/2+2))continue;const sx=ax+dx*t+nx*.25,sz=az+dz*t+nz*.25;
+  const st=box(.35,12,.35,B(0xffcf80),sx,10,sz);st.rotation.y=th;st.scale.set(1,1,1);reg('lights',st)}}
+wall(-HX,-HZ,HX,-HZ,0,1,[]);
+wall(HX,-HZ,HX,HZ,-1,0,[{c:50,w:18,h:14}]);
+wall(HX,HZ,-HX,HZ,0,-1,[{c:32,w:8,h:9}]);
+wall(-HX,HZ,-HX,-HZ,1,0,[{c:13,w:8,h:9}]);
+// hall outline
+{const g=new T.BoxGeometry(W,H,D);const l=new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0xd9b06a}));l.position.y=H/2;S.add(l)}
+// ceiling
+const ceil=new T.Mesh(new T.PlaneGeometry(W,D),M(0x0c0c14,{roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.y=H;S.add(ceil);reg('roof',ceil);
+{const m=new T.InstancedMesh(new T.CylinderGeometry(.4,.4,.1,8),B(0xfff2d0),90);const d=new T.Object3D();let i=0;for(let x=-66;x<=66;x+=12)for(let z=-26;z<=26;z+=13){d.position.set(x,H-.1,z);d.updateMatrix();m.setMatrixAt(i++,d.matrix)}m.count=i;S.add(m);reg('roof',m)}
+// exit doors
+[[HX-.1,0,13*0+19-0,-Math.PI/2,'l'],[0,0,0,0,'x']].length;
+{const mk=(x,z,ry)=>{const g=grp(x,0,z,ry);box(8,9,.4,M(0x2a2118),0,4.5,0,g);box(.1,.1,.1,B(0x20ff70),0,10.2,0,g).scale.set(30,10,1);};
+ mk(40,HZ-.3,Math.PI);mk(-HX+.3,19,Math.PI/2)}
+
+// ---------- flowers ----------
+const fg=new T.SphereGeometry(1,8,6);const fm=PAL.map(c=>new T.MeshStandardMaterial({color:c,roughness:.8,emissive:c,emissiveIntensity:.18}));
+function flowers(p,cx,cy,cz,rx,ry,rz,n,sz=1){for(let i=0;i<n;i++){const a=rnd()*6.28,b=Math.acos(2*rnd()-1),r=Math.cbrt(rnd());const o=new T.Mesh(fg,fm[Math.floor(rnd()*fm.length)]);const s=(.35+rnd()*.7)*sz;o.scale.set(s,s,s);o.position.set(cx+Math.sin(b)*Math.cos(a)*rx*r,cy+Math.abs(Math.cos(b))*ry*r,cz+Math.sin(b)*Math.sin(a)*rz*r);(p||S).add(o);reg('floral',o)}}
+const stemM=M(0x3a5a3a);
+// ---------- stage ----------
+const SX=-30,SZ=-6.4;
+{const tex=canvasTex(960,800,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.translate(w/2,h/2);const mr=Math.min(w,h)/2-10;g.fillStyle='#0a0a0a';
+ for(let i=0;i<9;i++){const r1=mr*(1-i/9),r0=mr*(1-(i+1)/9),n=12+i*4;for(let k=0;k<n;k++){if((k+i)%2)continue;const a0=k/n*6.283,a1=(k+.9)/n*6.283;g.beginPath();g.arc(0,0,r1,a0,a1);g.arc(0,0,r0,a1,a0,true);g.closePath();g.fill()}}
+ g.fillRect(-mr-20,-h/2,20,h);g.setTransform(1,0,0,1,0,0);g.strokeStyle='#000';g.lineWidth=14;g.strokeRect(0,0,w,h)});
+ box(25.5,.6,21.5,M(0x15151c),SX,.3,SZ);
+ box(24,1.5,20,M(0x0d0d12),SX,.75+.6,SZ).scale.y=1;
+ const top=new T.Mesh(new T.PlaneGeometry(24,20),M(0xffffff,{map:tex,roughness:.3}));top.rotation.x=-Math.PI/2;top.position.set(SX,2.12,SZ);S.add(top);
+ box(24,.05,.3,B(0x6a7bff),SX,1.4,SZ+10.1)}
+// atrium
+{const g=grp(SX,0,SZ);const ringM=B(0x6aa0ff);const rings=[[4,18],[7.5,28],[11,36],[14.5,44]];
+ const tg=new T.BoxGeometry(.18,.18,3.2);
+ rings.forEach(([r,n],ri)=>{const m=new T.InstancedMesh(tg,ringM,n);const d=new T.Object3D();for(let i=0;i<n;i++){const a=i/n*6.283;d.position.set(Math.cos(a)*r,H-1.6-ri*.6,Math.sin(a)*r);d.rotation.set(0,-a,0);d.rotation.order='YXZ';d.updateMatrix();m.setMatrixAt(i,d.matrix)}g.add(m);reg('lights',m)});
+ // centre cluster
+ for(let i=0;i<14;i++){const a=rnd()*6.28,r=rnd()*3,y=H-4-rnd()*5;sph(.55,B(0xbfd4ff),Math.cos(a)*r,y,Math.sin(a)*r,g);cyl(.03,.03,H-y,M(0x888899),Math.cos(a)*r,(H+y)/2,Math.sin(a)*r,g,4)}
+ cyl(15,15,.3,M(0x0a1240,{emissive:0x0a1a70,emissiveIntensity:.8}),0,H-.2,0,g,48);reg('roof',g)}
+// box truss 30x30
+{const g=grp(SX,0,SZ);const tm=M(0xb8bcc8,{metalness:.8,roughness:.35});const y=19;
+ [[0,-15,30,0],[0,15,30,0],[-15,0,0,30],[15,0,0,30]].forEach(([x,z,w,d])=>{box(w||.7,.7,d||.7,tm,x,y,z,g);box(w||.7,.7,d||.7,tm,x,y+1.6,z,g);[-1,1].forEach(s=>{box(.15,.15,(d||.7),tm,x+(w?0:s*.0),y+.8,z,g)})});
+ [[-15,-15],[15,-15],[-15,15],[15,15]].forEach(([x,z])=>box(.5,1.6,.5,tm,x,y+.8,z,g));
+ [[-15,-15],[15,-15],[-15,15],[15,15]].forEach(([x,z])=>cyl(.05,.05,H-y-1.6,M(0x666),x,(H+y+1.6)/2,z,g,4));
+ // moving head beams 24 sharpies + 12 strobes
+ const bc=[0x7a5cff,0x4a8bff,0xffffff,0xb48ad8,0x3a5fd0];
+ for(let i=0;i<36;i++){const side=i%4,t=((i>>2)%9)/8*28-14;const px=side<2?t:(side==2?-15:15),pz=side<2?(side==0?-15:15):t;
+  box(.6,.6,.6,M(0x111),px,y-.6,pz,g);
+  if(i<24){const col=bc[i%bc.length];const cone=new T.Mesh(new T.ConeGeometry(2.6,17,20,1,true),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.07,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+   const tx=(rnd()-.5)*14,tz=(rnd()-.5)*12;const h=Math.hypot(tx-px,tz-pz,y-.4);const dir=new T.Vector3(tx-px,-(y-.4),tz-pz).normalize();
+   cone.geometry.translate(0,-8.5,0);cone.position.set(px,y-.6,pz);cone.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),dir);cone.scale.y=h/17;g.add(cone);reg('beams',cone)}}
+ reg('lights',g)}
+// ambience trusses 40ft x2 + parcans
+const pcol=new T.Color();
+{const tm=M(0xb8bcc8,{metalness:.8,roughness:.35});[-12,16].forEach(z=>{const g=grp(42,0,z);box(40,.7,.7,tm,0,16,0,g);box(40,.7,.7,tm,0,17.4,0,g);[-20,20].forEach(x=>cyl(.05,.05,H-17.4,M(0x555),x,(H+17.4)/2,0,g,4))});}
+{const n=150,m=new T.InstancedMesh(new T.CylinderGeometry(.35,.45,.7,10),B(0xffffff),n);const d=new T.Object3D();let i=0;
+ // 80 warm uplights around the base of the walls
+ const wp=[];for(let x=-68;x<=68;x+=9)wp.push([x,-HZ+.8],[x,HZ-.8]);for(let z=-26;z<=26;z+=9)wp.push([-HX+.8,z],[HX-.8,z]);
+ wp.slice(0,80).forEach(([x,z])=>{d.position.set(x,.35,z);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i++,pcol.set(0xffb060))});
+ // 70 colour pars on trusses
+ for(let k=0;k<70;k++){let x,y,z;if(k<20){x=42-19+k*2;y=15.6;z=-12}else if(k<40){x=42-19+(k-20)*2;y=15.6;z=16}else{const q=k-40,s=q%4,t=Math.floor(q/4)/7.5*28-14;x=SX+(s<2?t:(s==2?-15:15));z=SZ+(s<2?(s==0?-15:15):t);y=18.5}
+  d.position.set(x,y,z);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i++,pcol.set([0x4a6bff,0x9a5cff,0xff6ad8,0x4ad8ff][k%4]))}
+ m.count=i;S.add(m);reg('lights',m)}
+
+// ---------- chairs (instanced) ----------
+const chairs=[];function addChair(x,z,ry){const o=new T.Object3D();o.position.set(x,0,z);o.rotation.y=ry;o.updateMatrix();chairs.push(o.matrix.clone())}
+function buildChairs(){const parts=[[new T.BoxGeometry(1.5,.25,1.5),M(0xeeeeff),0,1.6,0],[new T.BoxGeometry(1.5,2.3,.14),new T.MeshStandardMaterial({color:0xcfe0ff,transparent:true,opacity:.45,roughness:.1,metalness:.2}),0,2.75,-.72],[new T.BoxGeometry(1.2,1.5,1.2),new T.MeshStandardMaterial({color:0xcfe0ff,transparent:true,opacity:.22,roughness:.1}),0,.75,0]];
+ parts.forEach(([g,mat,px,py,pz])=>{const m=new T.InstancedMesh(g,mat,chairs.length);const l=new T.Matrix4().makeTranslation(px,py,pz);chairs.forEach((c,i)=>m.setMatrixAt(i,c.clone().multiply(l)));S.add(m);reg('seating',m)})}
+// ---------- round tables ----------
+const rtPos=[];[[24,[-22,-7,8,23]],[40,[-14,1,16]],[56,[-22,-6,10]]].forEach(([x,zs])=>zs.forEach(z=>rtPos.push([x,z])));
+const clothM=M(0x0e1a5a,{roughness:.5,metalness:.3,emissive:0x0a1470,emissiveIntensity:.35});
+function centerpiece(x,y,z){const g=grp(x,y,z);reg('floral',g);flowers(g,0,.6,0,1.3,1.6,1.3,16,.7);[[-.5,0],[.4,.3],[0,-.5]].forEach(([a,b],i)=>{cyl(.04,.04,3.6+i*.5,M(0xdddde8),a*.5,1.8+i*.25,b*.5,g,4);cyl(.07,.07,.5,B(0xfff0c0),a*.5,3.8+i*.5,b*.5,g,6)});}
+rtPos.forEach(([x,z])=>{cyl(3.1,3.1,2.5,clothM,x,1.25,z,S,28);cyl(3.2,3.2,.12,clothM,x,2.55,z,S,28);centerpiece(x,2.6,z);for(let k=0;k<8;k++){const a=k*Math.PI/4;addChair(x+Math.sin(a)*4.4,z+Math.cos(a)*4.4,a+Math.PI)}});
+// ---------- special chairs 38 ----------
+for(let r=0;r<2;r++)for(let i=0;i<19;i++)addChair(-48+i*2,7.5+r*3,Math.PI);
+buildChairs();
+// ---------- VIP sofas + tea tables ----------
+const sofaM=M(0x3c4a86,{roughness:.9});
+function sofa(x,z,ry,len=6,m=sofaM){const g=grp(x,0,z,ry);reg('seating',g);box(len,1.2,2.6,m,0,.9,0,g);box(len,1.6,.7,m,0,1.9,-1.05,g);box(.6,1.5,2.6,m,-len/2+.3,1.5,0,g);box(.6,1.5,2.6,m,len/2-.3,1.5,0,g);box(len-1.2,.4,2,M(0x4b5ba3),0,1.7,.2,g);box(1,.9,.3,M(0xc88a8a),len/4,2.3,-.4,g).rotation.z=.2;box(1,.9,.3,M(0x15162a),-len/4,2.3,-.4,g).rotation.z=-.15;for(let i=1;i<6;i++)box(.04,1.5,.05,M(0x2a3566),-len/2+i*len/6,1.9,-.68,g);return g}
+[-1.4,5.8].forEach(x=>[-18,-10.5,-3,4.5].forEach(z=>{sofa(x,z,-Math.PI/2);cyl(1.1,1.1,1.5,M(0x1d2a99,{emissive:0x0e1a6a,emissiveIntensity:.4}),x-(x<0?3.4:3.4),.75,z,S,20);centerpiece(x-3.4,1.5,z)}));
+// ---------- B&G ----------
+const BX=-32,BZ=-25.6;
+{box(8,.25,8,M(0xd9c7a8),BX,.125,BZ);
+ const g=grp(BX,0,-HZ+1.2);reg('floral',g);
+ const cols=[[0x1a2f98,1,.8],[0x3a5fd0,.9,1.2],[0x8f85d8,.78,1.6],[0x0b1250,.66,2]];
+ cols.forEach(([c,s,z])=>{const sh=new T.Shape();sh.moveTo(-8,0);sh.lineTo(8,0);sh.lineTo(8,5);sh.absellipse(0,5,8,6,0,Math.PI,false);sh.lineTo(-8,0);
+  const mesh=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.35,bevelEnabled:false}),M(c,{emissive:c,emissiveIntensity:.25}));mesh.scale.set(s,s*(c==0x0b1250?.95:1),1);mesh.position.z=z*.4;g.add(mesh)});
+ for(let i=0;i<46;i++){const a=i/45*Math.PI;flowers(g,Math.cos(a)*7.4,5+Math.sin(a)*5.6,1.4,.9,.8,.9,3,1.1)}
+ flowers(g,-6.5,.8,1.6,1.8,1.6,1.4,18,1.1);flowers(g,6.5,.8,1.6,1.8,1.6,1.4,18,1.1);
+ sofa(BX,BZ-1.4,0,6.5,M(0xf1e9d8));cyl(1.3,1.3,1.6,M(0xc9a44a,{metalness:.7,roughness:.3}),BX,.25+.8,BZ+1.2,S,18);
+ [[-4.6,-2.5],[4.6,-2.5]].forEach(([dx,dz])=>{const d=new T.Mesh(new T.SphereGeometry(1.2,16,12),M(0xdde,{metalness:.9,roughness:.15,emissive:0x334,emissiveIntensity:.3}));d.position.set(BX+dx,1.5,BZ+dz+3.5);S.add(d)});
+ flowers(S,BX-5,1,BZ+1,1.6,1.4,1.6,14,1);flowers(S,BX+5,1,BZ+1,1.6,1.4,1.6,14,1)}
+// ---------- DJ ----------
+const starTex=canvasTex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#0a1a7a');gr.addColorStop(.5,'#2a4bd0');gr.addColorStop(1,'#12104a');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<500;i++){g.fillStyle=`rgba(255,255,255,${.3+rnd()*.7})`;g.beginPath();g.arc(rnd()*w,rnd()*h,rnd()*1.6,0,6.3);g.fill()}});
+{const x=-HX+1.2;const g=grp(x,0,-5.8,Math.PI/2);
+ box(20.6,.6,.6,M(0x111),0,10.3,0,g);box(.6,10.3,.6,M(0x111),-10.3,5.15,0,g);box(.6,10.3,.6,M(0x111),10.3,5.15,0,g);
+ const led=new T.Mesh(new T.PlaneGeometry(20,10),new T.MeshBasicMaterial({map:starTex}));led.position.set(0,5.2,.1);g.add(led);reg('lights',led);
+ const c=grp(-HX+5.5,0,-5.8,Math.PI/2);box(16,3.5,4,M(0x15163a),0,1.75,0,c);const f=new T.Mesh(new T.PlaneGeometry(15.4,3),new T.MeshBasicMaterial({map:starTex}));f.position.set(0,1.75,2.02);c.add(f);reg('lights',f);box(16.2,.2,4.2,M(0x0a0a14),0,3.6,0,c);box(2,.3,1.4,M(0x333),-2,3.85,0,c);box(2,.3,1.4,M(0x333),2,3.85,0,c);
+ // speakers
+ [[-HX+6,-17],[-HX+6,5]].forEach(([sx,sz])=>{for(let i=0;i<3;i++)box(3,1.3,1.6,M(0x0c0c0c),sx,6.5+i*1.4,sz);box(3,3,3,M(0x0c0c0c),sx,1.5,sz)});
+ for(let i=0;i<6;i++){const bx=-HX+6+rnd()*3,by=10+rnd()*7;sph(.9+rnd()*.5,B(0x5a6cff,{transparent:true,opacity:.75}),bx,by,-5.8+(rnd()-.5)*18)}}
+// ---------- bar ----------
+const BARX=-24.5,BARZ=23.7;
+{const mir=canvasTex(256,256,(g,w,h)=>{for(let i=0;i<16;i++)for(let j=0;j<16;j++){const v=150+rnd()*105;g.fillStyle=`rgb(${v},${v-8},${v-20})`;g.fillRect(i*16,j*16,15,15)}},[4,1]);
+ box(16,3.5,2.6,new T.MeshStandardMaterial({map:mir,emissiveMap:mir,emissive:0x998866,emissiveIntensity:.6,metalness:.85,roughness:.25}),BARX,1.75,BARZ);
+ box(16.4,.25,3,M(0x0a0a0c),BARX,3.6,BARZ);
+ box(16,6,.5,M(0x15110c),BARX,3,BARZ+2.4);box(16,.2,1.4,M(0x15110c),BARX,4,BARZ+1.8);
+ for(let i=0;i<22;i++)cyl(.22,.22,1+rnd()*.7,B(0xffd9a0,{transparent:true,opacity:.9}),BARX-7.4+i*.7,4.6,BARZ+1.8,S,8);
+ for(let i=0;i<8;i++)cyl(.25,.25,.9,B(0xffe3b0),BARX-7+i*2,3.7+.4,BARZ-.3,S,8);
+ for(let i=0;i<9;i++){const x=BARX-8+i*2,z=BARZ-3.2-(i%2)*1.8;cyl(.7,.7,.25,M(0x20254f),x,2.4,z);cyl(.08,.08,2.2,M(0xaaa),x,1.2,z,S,6)}}
+// ---------- food ----------
+{const fm=M(0xf2efe8),gm=M(0xc9a44a,{metalness:.8,roughness:.3});const food=(x,z,ry)=>{const g=grp(x,0,z,ry);box(6,2.9,2.6,fm,0,1.45,0,g);box(6.2,.12,2.8,M(0x222244),0,2.95,0,g);[-1.8,0,1.8].forEach(i=>{box(1.1,.5,1.1,gm,i,3.25,0,g)})};
+ for(let i=0;i<6;i++)food(28+i*6.8,-HZ+2.6,0);for(let i=0;i<4;i++)food(HX-3.6,-HZ+8+i*7.2,Math.PI/2)}
+// ---------- ambience decor 11 ----------
+{const fr=new T.LineBasicMaterial({color:0xcfd8ff});const mir=M(0xbfc7e6,{metalness:.9,roughness:.15,emissive:0x2a3a8a,emissiveIntensity:.4});
+ [[-60,-27],[-8,-28],[16,-28],[-60,24],[-2,27],[14,28],[56,28],[62,2],[-45,-28],[-66,-22],[-66,22]].forEach(([x,z],k)=>{const g=grp(x,0,z,rnd()*3);for(let i=0;i<4;i++){const s=2.5+rnd()*2.5,y=i*3.5+s/2;const e=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(s,s,s)),fr);e.position.set((rnd()-.5)*1.5,y,0);g.add(e);sph(s*.38,mir,e.position.x,y,0,g,14)}})}
+// ---------- entrance arches ----------
+function arch(x,z){const g=grp(x,0,z,Math.PI/2);reg('floral',g);
+ const sh=new T.Shape();sh.moveTo(-9,0);sh.lineTo(-9,8);sh.quadraticCurveTo(-9,11.5,-6,11.5);sh.lineTo(-3,11.5);sh.quadraticCurveTo(-3,14,0,14);sh.quadraticCurveTo(3,14,3,11.5);sh.lineTo(6,11.5);sh.quadraticCurveTo(9,11.5,9,8);sh.lineTo(9,0);sh.lineTo(4.4,0);sh.lineTo(4.4,7);sh.quadraticCurveTo(4.4,10.2,0,10.2);sh.quadraticCurveTo(-4.4,10.2,-4.4,7);sh.lineTo(-4.4,0);sh.lineTo(-9,0);
+ const geo=new T.ExtrudeGeometry(sh,{depth:1.2,bevelEnabled:false});
+ const a=new T.Mesh(geo,M(0x1a2f98,{emissive:0x0e1c78,emissiveIntensity:.5}));g.add(a);
+ const b=new T.Mesh(geo,M(0x3a5fd0,{emissive:0x2a4bd0,emissiveIntensity:.5}));b.scale.set(.9,.9,.6);b.position.set(0,.2,1.2);g.add(b);
+ const e=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xbfe8ff}));e.position.z=1.25;g.add(e);reg('lights',e);
+ [-1,1].forEach(s=>{flowers(g,s*10,3.2,.6,1.6,4.2,1.6,28,1.15);flowers(g,s*8.4,8,.6,1,3,1.2,12,1);flowers(g,s*6.6,10.5,.6,1.2,1.2,1.2,8,1)});
+ const sp=new T.Mesh(new T.CircleGeometry(1,16),B(0xffffff));sp.visible=false;g.add(sp)}
+arch(HX,18);arch(HX+25,18);
+// walkway 25x12 with drapes
+{const g=grp(HX+12.5,0,18);box(25,.12,12,M(0x14143c,{emissive:0x0a0a40,emissiveIntensity:.5}),0,.07,0,g);
+ [-6.2,6.2].forEach(z=>{const dm=new T.Mesh(new T.PlaneGeometry(25,13,50,1),M(0x2a2118,{side:T.DoubleSide,roughness:.95}));const p=dm.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*1.7)*.4);dm.position.set(0,6.5,z);g.add(dm);box(25,.12,.12,B(0x6a8bff),0,.2,z*.96,g)});
+ const top=new T.Mesh(new T.PlaneGeometry(25,12,40,1),M(0x3a2d1f,{side:T.DoubleSide}));const tp=top.geometry.attributes.position;for(let i=0;i<tp.count;i++)tp.setZ(i,Math.sin(tp.getX(i)*.8)*.8);top.rotation.x=-Math.PI/2;top.position.y=13;g.add(top);reg('roof',top)}
+// welcome board
+{const g=grp(HX+16,0,2);reg('floral',g);const ring=new T.Mesh(new T.TorusGeometry(4,.35,8,40,Math.PI),M(0xf2efe8));ring.position.y=5;g.add(ring);cyl(.35,.35,5,M(0xf2efe8),-4,2.5,0,g,8);cyl(.35,.35,5,M(0xf2efe8),4,2.5,0,g,8);
+ box(5,6,.3,M(0x0a0a22,{emissive:0x1a1a60,emissiveIntensity:.4}),0,4.2,0,g).scale.y=1;for(let i=0;i<36;i++){const a=i/35*Math.PI;flowers(g,Math.cos(a)*4,5+Math.sin(a)*4,0,.6,.6,.6,4,.9)}
+ [[-3,1.6],[3.2,1.4]].forEach(([x,r])=>{const d=new T.Mesh(new T.SphereGeometry(r,16,12),M(0xdde,{metalness:.9,roughness:.15,emissive:0x445,emissiveIntensity:.4}));d.position.set(x,r,1.8);g.add(d)});flowers(g,-4,1,.5,1.5,1.5,1.5,14,1);flowers(g,4,1,.5,1.5,1.5,1.5,14,1)}
+// washroom + genset (outside)
+box(36,9,5,M(0x2a2540),-48,4.5,HZ+5);box(36,.1,.1,B(0xd9b06a),-48,9.1,HZ+2.5);
+[30,46].forEach(x=>{box(12,5.5,4.5,M(0xe8b820),x,2.75,HZ+12);box(12,.8,4.6,M(0x111),x,.4,HZ+12)});
+
+// ---------- labels ----------
+const labels=[['Stage 24×20 ft',SX,5,SZ+13],['Atrium 30×30 ft',SX,H-3,SZ],['Bride & groom 8×8 ft',BX,13,-HZ+4],['DJ backdrop 20×10 · console 16×4',-HX+4,12.5,-5.8],['Bar counter 16 ft',BARX,7,BARZ],['Food counters',48,6,-HZ+4],['Food counters',HX-5,6,-14],['VIP sofas ×8',2,5,-7],['Special chairs ×38',-30,5.5,9],['Round tables ×10',40,6,-26],['Entrance arch 18×14 ft',HX+6,16,18],['Walkway 25×12 ft',HX+12,14,25],['Welcome board',HX+16,10,2],['Washrooms',-48,11,HZ+5],['Gensets 125 kVA ×2',38,7,HZ+12],['Truss 40 ft',42,19,-12],['Truss 40 ft',42,19,16],['Exit',40,12,HZ-1],['Exit',-HX+1,12,19]];
+labels.forEach(([t,x,y,z])=>{const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='600 38px Inter,sans-serif';const w=Math.min(500,g.measureText(t).width+36);g.fillStyle='rgba(8,10,40,.85)';g.strokeStyle='#8f85d8';g.lineWidth=3;g.beginPath();g.roundRect((512-w)/2,14,w,68,16);g.fill();g.stroke();g.fillStyle='#fff';g.textAlign='center';g.fillText(t,256,60);
+ const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.position.set(x,y,z);s.scale.set(16,3,1);s.renderOrder=10;S.add(s);reg('labels',s)});
+
+// ---------- UI ----------
+const flyT={on:false,p:new T.Vector3(),t:new T.Vector3()};
+const fly=(p,t,wide)=>{flyT.t.set(...t);flyT.p.set(...p);if(wide&&cam.aspect<1.6)flyT.p.sub(flyT.t).multiplyScalar(1.7/Math.max(cam.aspect,.5)).add(flyT.t);flyT.on=true};
+ctl.addEventListener('start',()=>flyT.on=false);
+const views=[['Overview',[-45,85,120],[10,0,0]],['Top plan',[0,185,1],[0,0,0]],['Walk in',[100,6,18],[20,7,-2]],['Stage',[18,11,14],[-30,3,-8]],['Bar',[-5,9,2],[-24,3,23]],['Bride & groom',[-14,8,-4],[-32,4,-27]],['DJ',[-30,9,-6],[-69,5,-6]],['Food',[35,11,10],[50,2,-26]],['Under the atrium',[-30,3,-6],[-30,24,-6]]];
+const vb=document.getElementById('views');
+views.forEach(([n,p,t],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{fly(p,t,i<2);[...vb.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};vb.appendChild(b);if(!i)b.classList.add('on')});
+const tg=document.getElementById('tog');
+const defs=[['roof','Roof & atrium ceiling',false],['labels','Labels',true],['lights','Decor lights',true],['floral','Florals',true],['seating','Seating',true],['beams','Light beams',true]];
+defs.forEach(([k,n,on])=>{const l=document.createElement('label');l.className='chip';l.innerHTML=`<input type="checkbox" ${on?'checked':''}> ${n}`;const set=v=>layers[k].forEach(o=>o.visible=v);set(on);l.querySelector('input').onchange=e=>set(e.target.checked);tg.appendChild(l)});
+{const l=document.createElement('label');l.className='chip';l.innerHTML='Mood <input id="mood" type="range" min="0" max="100" value="35" aria-label="Work light to show mood">';tg.appendChild(l);
+ const f=()=>{const v=document.getElementById('mood').value/100;hemi.intensity=.2+(1-v)*1.1;amb.intensity=.15+(1-v)*1;pls.forEach((p,i)=>p.intensity=(i<3?1.6:1)*(.4+v*1.2))};document.getElementById('mood').oninput=f;f()}
+const items=[['Centre stage','24×20 ft',[-30,-6.4],[18,11,14]],['Bride & groom seating','8×8 ft, 3″ plank',[-32,-25.6],[-14,8,-4]],['DJ backdrop + console','20×10 · 16×4 ft LED',[-69,-6],[-30,9,-6]],['Bar counter','16 ft',[-24,24],[-5,9,2]],['Food counters','inside hall',[48,-28],[35,11,10]],['VIP sofas','8 × 4 seats = 32',[2,-7],[20,10,6]],['Round tables','10 × 8 = 80',[40,0],[10,14,30]],['Special chairs','38',[-30,9],[-30,10,22]],['Tea tables','8',[2,-7],[20,10,6]],['Hall atrium','30×30 ft',[-30,-6],[-30,3,-6]],['Entrance arch','18×14 ft ×2',[72,18],[100,6,18]],['Entrance walkway','25×12 ft',[85,18],[100,6,18]],['Welcome board','1',[88,2],[100,6,16]],['Ambience decor','10–12 pcs',[0,0],[-45,85,120]],['Table decor','20 pcs',[40,0],[10,14,30]]];
+document.getElementById('list').innerHTML=items.map((it,i)=>`<li><button data-i="${i}"><span>${it[0]}</span><small>${it[1]}</small></button></li>`).join('');
+document.getElementById('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=items[b.dataset.i];fly(it[3],[it[2][0],3,it[2][1]])};
+if(innerWidth<700)document.getElementById('info').open=false;
+
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+cam.position.set(-45,85,120);ctl.target.set(10,0,0);fly(views[0][1],views[0][2],true);cam.position.copy(flyT.p);ctl.target.copy(flyT.t);flyT.on=false;
+(function loop(){requestAnimationFrame(loop);if(flyT.on){cam.position.lerp(flyT.p,.06);ctl.target.lerp(flyT.t,.06);if(cam.position.distanceTo(flyT.p)<.3)flyT.on=false}ctl.update();R.render(S,cam)})();
+document.getElementById('load').remove();
+}
+</script>
+</body>
+</html>
